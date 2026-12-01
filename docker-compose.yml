@@ -170,6 +170,12 @@ services:
     <<: *easymed
     image: ${EASYMED_IMAGE_NAMESPACE:-mosesmbadi}/easymed-backup:${EASYMED_TAG:?Set EASYMED_TAG in .env}
     container_name: backup
+    # A loop instead of the image's cron. The image's cron job sources an
+    # unquoted `printenv` dump as shell code, and .env values such as
+    # SECRET_KEY contain `(` / `)`, so it failed with a syntax error and no
+    # scheduled backup ever ran (found 2026-12-01). This backs up at start and
+    # every 4 hours after, and the output shows in `docker compose logs backup`.
+    command: ["bash", "-c", "while true; do /backup.sh || echo '[BACKUP] FAILED'; sleep 14400; done"]
     volumes:
       - ./backups:/backups
     depends_on:
